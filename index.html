@@ -2617,4 +2617,47 @@ if(dp){
 }
 })();
 </script>
+<script>
+(()=>{
+const DB='https://tiny-us-efec1-default-rtdb.asia-southeast1.firebasedatabase.app';
+const URL_=DB+'/rooms/7984647c7aedf4f80b5268962bfc1bc65f104b42b7291538b5d310a1339da3fc.json';
+const snap=()=>JSON.stringify({sv:JSON.stringify(SV),roi:localStorage.getItem('roi'),roi2:localStorage.getItem('roi2')});
+const seen=()=>+localStorage.getItem('tinyus_seen')||0;
+const mark=t=>localStorage.setItem('tinyus_seen',t);
+let last='',busy=false,ready=false;
+const pull=async()=>{
+ const r=await fetch(URL_,{cache:'no-store'});if(!r.ok)throw Error(r.status);return r.json()};
+const apply=d=>{
+ ready=false;
+ const p=JSON.parse(d.data),n=JSON.parse(p.sv);
+ Object.keys(SV).forEach(k=>delete SV[k]);Object.assign(SV,n);
+ localStorage.setItem(WK,svStr());
+ if(p.roi!=null)localStorage.setItem('roi',p.roi);
+ if(p.roi2){const o=JSON.parse(p.roi2);o._ts=Date.now();localStorage.setItem('roi2',JSON.stringify(o))}
+ mark(d.at);setTimeout(()=>{sv();location.reload()},2000);
+};
+const push=async()=>{
+ const data=snap(),at=Date.now();
+ const r=await fetch(URL_,{method:'PUT',body:JSON.stringify({data,at})});
+ if(!r.ok)throw Error(r.status);
+ last=data;mark(at);
+};
+const start=async()=>{try{
+ const d=await pull();
+ if(d&&d.at>seen()){apply(d);return}
+ if(!d)await push();else last=snap();
+ ready=true;
+}catch(e){console.warn('sync',e);setTimeout(start,10000)}};
+setInterval(async()=>{
+ if(!ready||busy||document.hidden||snap()===last)return;
+ busy=true;
+ try{const d=await pull();
+  if(d&&d.at>seen()){if(confirm('The other player saved changes. Load them? Cancel keeps yours.'))apply(d);else await push()}
+  else await push();
+ }catch(e){console.warn('sync',e)}
+ busy=false;
+},8000);
+setTimeout(start,3000);
+})();
+</script>
 </body></html>
